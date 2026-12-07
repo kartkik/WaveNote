@@ -1,89 +1,48 @@
-//
-//  PlayerViewModel.swift
-//  WaveNote
-//
-//  Created by twixx on 09/06/26.
-//
 import Foundation
 
 @Observable
 final class PlayerViewModel {
+    private let player = AudioPlayerService()
 
+    var isPlaying: Bool { player.isPlaying }
+    var currentRecording: Recording? { player.currentRecording }
+    var errorMessage: String? {
+        get { player.errorMessage }
+        set { player.errorMessage = newValue }
+    }
 
-    var isPlaying = false
-    var currentTime: TimeInterval = 0
-    var duration: TimeInterval = 0
-    var currentRecording: Recording?
-    var waveformSamples: [Float] = Array(repeating: 0.05, count: 60)
+    var position: TimeInterval { player.position }
+    var duration: TimeInterval { player.duration }
+    var speed: Float {
+        get { player.speed }
+        set { player.speed = newValue }
+    }
 
+    func play(_ recording: Recording, at time: TimeInterval = 0) {
+        player.play(recording, at: time)
+    }
 
-
-    private let playerService = AudioPlayerService()
-
-
-    init() {}
-
-
-    func play(_ recording: Recording) {
-        playerService.play(recording)
-        syncState()
-        startObserving()
+    func seek(_ recording: Recording, to time: TimeInterval) {
+        if currentRecording?.id == recording.id {
+            player.seek(to: time)
+        } else {
+            play(recording, at: time)
+        }
     }
 
     func togglePlayPause() {
-        if playerService.isPlaying {
-            playerService.pause()
+        if isPlaying {
+            player.pause()
         } else {
-            playerService.resume()
+            player.resume()
         }
-        syncState()
+    }
+
+    func handleInterruption() {
+        if isPlaying { player.pause() }
     }
 
     func stop() {
-        playerService.stop()
-        stopObserving()
-        syncState()
-    }
-
-    func seek(to time: TimeInterval) {
-        playerService.seek(to: time)
-        currentTime = time
-    }
-
-    func skipForward() {
-        let targetTime = min(currentTime + 10, duration)
-        seek(to: targetTime)
-    }
-
-    func skipBackward() {
-        let targetTime = max(currentTime - 10, 0)
-        seek(to: targetTime)
-    }
-
-
-    private var syncTimer: Timer?
-
-    private func startObserving() {
-        syncTimer?.invalidate()
-        syncTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            self?.syncState()
-        }
-    }
-
-    private func stopObserving() {
-        syncTimer?.invalidate()
-        syncTimer = nil
-    }
-
-    private func syncState() {
-        isPlaying = playerService.isPlaying
-        currentTime = playerService.currentTime
-        duration = playerService.duration
-        currentRecording = playerService.currentRecording
-        waveformSamples = playerService.waveformSamples
-
-        if !playerService.isPlaying && currentTime == 0 && currentRecording == nil {
-            stopObserving()
-        }
+        player.stop()
     }
 }

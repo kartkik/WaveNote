@@ -6,6 +6,14 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		0B7D04F42FE812C6000E912F /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0B7D04F32FE812C6000E912F /* WhisperKit */; };
+		A90D0000000000000000006F /* VoicePadKeyboard.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A90D00000000000000000065 /* VoicePadKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A90D00000000000000000072 /* WaveNote/Services/KeyboardHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90D00000000000000000071 /* WaveNote/Services/KeyboardHandoff.swift */; };
+		A90D00000000000000000074 /* WaveNote/Services/ClipboardHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90D00000000000000000073 /* WaveNote/Services/ClipboardHistory.swift */; };
+		A90D000000000000000000D3 /* VoicePadWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A90D000000000000000000C9 /* VoicePadWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		3F04420A2FD7E6ED001F4B57 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,12 +29,46 @@
 			remoteGlobalIDString = 3F0441FB2FD7E6EB001F4B57;
 			remoteInfo = WaveNote;
 		};
+		A90D00000000000000000070 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3F0441F42FD7E6EB001F4B57 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A90D00000000000000000064;
+			remoteInfo = VoicePadKeyboard;
+		};
+		A90D000000000000000000D4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3F0441F42FD7E6EB001F4B57 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A90D000000000000000000C8;
+			remoteInfo = VoicePadWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A90D000000000000000000D7 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A90D000000000000000000D3 /* VoicePadWidgets.appex in Embed App Extensions */,
+				A90D0000000000000000006F /* VoicePadKeyboard.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		3F0441FC2FD7E6EB001F4B57 /* WaveNote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WaveNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3F0442092FD7E6ED001F4B57 /* WaveNoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WaveNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3F0442132FD7E6ED001F4B57 /* WaveNoteUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WaveNoteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A90D00000000000000000065 /* VoicePadKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VoicePadKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A90D00000000000000000071 /* WaveNote/Services/KeyboardHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveNote/Services/KeyboardHandoff.swift; sourceTree = "<group>"; };
+		A90D00000000000000000073 /* WaveNote/Services/ClipboardHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveNote/Services/ClipboardHistory.swift; sourceTree = "<group>"; };
+		A90D00000000000000000075 /* VoicePad.storekit */ = {isa = PBXFileReference; lastKnownFileType = com.apple.dt.storekit; path = VoicePad.storekit; sourceTree = "<group>"; };
+		A90D000000000000000000C9 /* VoicePadWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VoicePadWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -50,6 +92,20 @@
 				WaveNoteTests.swift,
 			);
 			target = 3F0442082FD7E6ED001F4B57 /* WaveNoteTests */;
+		};
+		A90D00000000000000000067 /* Exceptions for "VoicePadKeyboard" folder in "VoicePadKeyboard" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A90D00000000000000000064 /* VoicePadKeyboard */;
+		};
+		A90D000000000000000000CB /* Exceptions for "VoicePadWidgets" folder in "VoicePadWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A90D000000000000000000C8 /* VoicePadWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -76,6 +132,22 @@
 			path = WaveNoteTests;
 			sourceTree = "<group>";
 		};
+		A90D00000000000000000066 /* VoicePadKeyboard */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A90D00000000000000000067 /* Exceptions for "VoicePadKeyboard" folder in "VoicePadKeyboard" target */,
+			);
+			path = VoicePadKeyboard;
+			sourceTree = "<group>";
+		};
+		A90D000000000000000000CA /* VoicePadWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A90D000000000000000000CB /* Exceptions for "VoicePadWidgets" folder in "VoicePadWidgets" target */,
+			);
+			path = VoicePadWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +155,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0B7D04F42FE812C6000E912F /* WhisperKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -100,9 +173,31 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A90D00000000000000000069 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A90D000000000000000000CD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0BB585C230C6E90C00975795 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				A90D00000000000000000073 /* WaveNote/Services/ClipboardHistory.swift */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		3F0441F32FD7E6EB001F4B57 = {
 			isa = PBXGroup;
 			children = (
@@ -110,6 +205,11 @@
 				3F6CC9232FD81CDB00D55C11 /* WaveNoteTests */,
 				3F0442162FD7E6ED001F4B57 /* WaveNoteUITests */,
 				3F0441FD2FD7E6EB001F4B57 /* Products */,
+				A90D00000000000000000066 /* VoicePadKeyboard */,
+				A90D00000000000000000071 /* WaveNote/Services/KeyboardHandoff.swift */,
+				A90D000000000000000000CA /* VoicePadWidgets */,
+				A90D00000000000000000075 /* VoicePad.storekit */,
+				0BB585C230C6E90C00975795 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -119,6 +219,8 @@
 				3F0441FC2FD7E6EB001F4B57 /* WaveNote.app */,
 				3F0442092FD7E6ED001F4B57 /* WaveNoteTests.xctest */,
 				3F0442132FD7E6ED001F4B57 /* WaveNoteUITests.xctest */,
+				A90D00000000000000000065 /* VoicePadKeyboard.appex */,
+				A90D000000000000000000C9 /* VoicePadWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -133,10 +235,13 @@
 				3F0441F82FD7E6EB001F4B57 /* Sources */,
 				3F0441F92FD7E6EB001F4B57 /* Frameworks */,
 				3F0441FA2FD7E6EB001F4B57 /* Resources */,
+				A90D000000000000000000D7 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A90D0000000000000000006E /* PBXTargetDependency */,
+				A90D000000000000000000D2 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3F0441FE2FD7E6EB001F4B57 /* WaveNote */,
@@ -144,6 +249,7 @@
 			);
 			name = WaveNote;
 			packageProductDependencies = (
+				0B7D04F32FE812C6000E912F /* WhisperKit */,
 			);
 			productName = WaveNote;
 			productReference = 3F0441FC2FD7E6EB001F4B57 /* WaveNote.app */;
@@ -192,6 +298,46 @@
 			productReference = 3F0442132FD7E6ED001F4B57 /* WaveNoteUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A90D00000000000000000064 /* VoicePadKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90D0000000000000000006B /* Build configuration list for PBXNativeTarget "VoicePadKeyboard" */;
+			buildPhases = (
+				A90D00000000000000000068 /* Sources */,
+				A90D00000000000000000069 /* Frameworks */,
+				A90D0000000000000000006A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A90D00000000000000000066 /* VoicePadKeyboard */,
+			);
+			name = VoicePadKeyboard;
+			productName = VoicePadKeyboard;
+			productReference = A90D00000000000000000065 /* VoicePadKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A90D000000000000000000C8 /* VoicePadWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90D000000000000000000CF /* Build configuration list for PBXNativeTarget "VoicePadWidgets" */;
+			buildPhases = (
+				A90D000000000000000000CC /* Sources */,
+				A90D000000000000000000CD /* Frameworks */,
+				A90D000000000000000000CE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A90D000000000000000000CA /* VoicePadWidgets */,
+			);
+			name = VoicePadWidgets;
+			productName = VoicePadWidgets;
+			productReference = A90D000000000000000000C9 /* VoicePadWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -224,12 +370,17 @@
 			);
 			mainGroup = 3F0441F32FD7E6EB001F4B57;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0B7D04F22FE812C6000E912F /* XCRemoteSwiftPackageReference "WhisperKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3F0441FD2FD7E6EB001F4B57 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				3F0441FB2FD7E6EB001F4B57 /* WaveNote */,
+				A90D00000000000000000064 /* VoicePadKeyboard */,
+				A90D000000000000000000C8 /* VoicePadWidgets */,
 				3F0442082FD7E6ED001F4B57 /* WaveNoteTests */,
 				3F0442122FD7E6ED001F4B57 /* WaveNoteUITests */,
 			);
@@ -252,6 +403,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		3F0442112FD7E6ED001F4B57 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A90D0000000000000000006A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A90D000000000000000000CE /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -282,6 +447,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A90D00000000000000000068 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A90D00000000000000000072 /* WaveNote/Services/KeyboardHandoff.swift in Sources */,
+				A90D00000000000000000074 /* WaveNote/Services/ClipboardHistory.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A90D000000000000000000CC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -294,6 +475,16 @@
 			isa = PBXTargetDependency;
 			target = 3F0441FB2FD7E6EB001F4B57 /* WaveNote */;
 			targetProxy = 3F0442142FD7E6ED001F4B57 /* PBXContainerItemProxy */;
+		};
+		A90D0000000000000000006E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A90D00000000000000000064 /* VoicePadKeyboard */;
+			targetProxy = A90D00000000000000000070 /* PBXContainerItemProxy */;
+		};
+		A90D000000000000000000D2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A90D000000000000000000C8 /* VoicePadWidgets */;
+			targetProxy = A90D000000000000000000D4 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -422,17 +613,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WaveNote/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 773TK949DY;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WaveNote/Info.plist;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WaveNote needs microphone access to record audio.";
+				INFOPLIST_KEY_CFBundleDisplayName = VoicePad;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your private notes.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "VoicePad needs microphone access to record audio.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "VoicePad uses on-device speech recognition for live captions and dictation.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -455,17 +650,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WaveNote/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 773TK949DY;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WaveNote/Info.plist;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "WaveNote needs microphone access to record audio.";
+				INFOPLIST_KEY_CFBundleDisplayName = VoicePad;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your private notes.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "VoicePad needs microphone access to record audio.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "VoicePad uses on-device speech recognition for live captions and dictation.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -563,6 +762,108 @@
 			};
 			name = Release;
 		};
+		A90D0000000000000000006C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = VoicePadKeyboard/AppGroup.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 773TK949DY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VoicePadKeyboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = VoicePad;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ai.wavenote.app.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A90D0000000000000000006D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = VoicePadKeyboard/AppGroup.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 773TK949DY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VoicePadKeyboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = VoicePad;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ai.wavenote.app.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A90D000000000000000000D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 773TK949DY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VoicePadWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = VoicePad;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ai.wavenote.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A90D000000000000000000D1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 773TK949DY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VoicePadWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = VoicePad;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ai.wavenote.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -602,7 +903,44 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A90D0000000000000000006B /* Build configuration list for PBXNativeTarget "VoicePadKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90D0000000000000000006C /* Debug */,
+				A90D0000000000000000006D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A90D000000000000000000CF /* Build configuration list for PBXNativeTarget "VoicePadWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90D000000000000000000D0 /* Debug */,
+				A90D000000000000000000D1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0B7D04F22FE812C6000E912F /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/WhisperKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0B7D04F32FE812C6000E912F /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0B7D04F22FE812C6000E912F /* XCRemoteSwiftPackageReference "WhisperKit" */;
+			productName = WhisperKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 3F0441F42FD7E6EB001F4B57 /* Project object */;
 }

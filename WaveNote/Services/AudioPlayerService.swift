@@ -1,109 +1,86 @@
-//
-//  AudioPlayerService.swift
-//  WaveNote
-//
-
-import Foundation
 import AVFoundation
+import Foundation
 
 @Observable
-final class AudioPlayerService: NSObject {
-
-
-    var isPlaying = false
-    var currentTime: TimeInterval = 0
-    var duration: TimeInterval = 0
-    var currentRecording: Recording?
-
-    private(set) var waveformSamples: [Float] = Array(repeating: 0.05, count: 60)
-
+final class AudioPlayerService: NSObject, AVAudioPlayerDelegate {
+    private(set) var isPlaying = false
+    private(set) var currentRecording: Recording?
+    var errorMessage: String?
 
     private var audioPlayer: AVAudioPlayer?
-    private var progressTimer: Timer?
 
+    var duration: TimeInterval { audioPlayer?.duration ?? 0 }
+    var position: TimeInterval { audioPlayer?.currentTime ?? 0 }
+    var speed: Float = 1 {
+        didSet { audioPlayer?.rate = speed }
+    }
 
-    func play(_ recording: Recording) {
+    func seek(to time: TimeInterval) {
+        audioPlayer?.currentTime = min(max(time, 0), duration)
+    }
+
+    func play(_ recording: Recording, at time: TimeInterval = 0) {
+        guard let url = recording.url else { return }
         stop()
-
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default)
-            try session.setActive(true)
-
-            audioPlayer = try AVAudioPlayer(contentsOf: recording.url)
-            audioPlayer?.delegate = self
-            audioPlayer?.isMeteringEnabled = true
-            audioPlayer?.prepareToPlay()
-            audioPlayer?.play()
-
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.delegate = self
+            player.enableRate = true
+            player.rate = speed
+            audioPlayer = player
+            seek(to: time)
             currentRecording = recording
-            duration = audioPlayer?.duration ?? 0
-            currentTime = 0
-            isPlaying = true
-            startProgressTimer()
+            resume()
         } catch {
-            print("AudioPlayerService play error: \(error)")
+            errorMessage = "Could not open the audio recording. \(error.localizedDescription)"
         }
     }
 
     func pause() {
         audioPlayer?.pause()
         isPlaying = false
-        stopProgressTimer()
+        deactivateSession()
     }
 
     func resume() {
-        audioPlayer?.play()
-        isPlaying = true
-        startProgressTimer()
-    }
-
-    func stop() {
-        stopProgressTimer()
-        audioPlayer?.stop()
-        audioPlayer = nil
-        isPlaying = false
-        currentTime = 0
-        duration = 0
-        currentRecording = nil
-        waveformSamples = Array(repeating: 0.05, count: 60)
-    }
-
-    func seek(to time: TimeInterval) {
-        audioPlayer?.currentTime = time
-        currentTime = time
-    }
-
-
-    private func startProgressTimer() {
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            self.currentTime = self.audioPlayer?.currentTime ?? 0
-            
-            if let player = self.audioPlayer, player.isPlaying {
-                player.updateMeters()
-                let avg = player.averagePower(forChannel: 0)
-                let minDb: Float = -60.0
-                let level = max(0, (avg - minDb) / -minDb)
-                
-                self.waveformSamples.removeFirst()
-                self.waveformSamples.append(level)
+        guard let audioPlayer else { return }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+            guard audioPlayer.play() else {
+                deactivateSession()
+                errorMessage = "Could not play the audio recording."
+                return
             }
+            isPlaying = true
+        } catch {
+            errorMessage = "Could not play the audio recording. \(error.localizedDescription)"
         }
     }
 
-    private func stopProgressTimer() {
-        progressTimer?.invalidate()
-        progressTimer = nil
-    }
-}
-
-
-extension AudioPlayerService: AVAudioPlayerDelegate {
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    func stop() {
+        guard let audioPlayer else { return }
+        audioPlayer.stop()
+        self.audioPlayer = nil
         isPlaying = false
-        currentTime = 0
-        stopProgressTimer()
+        currentRecording = nil
+        deactivateSession()
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard audioPlayer === player else { return }
+        stop()
+        if !flag { errorMessage = "Playback ended before the recording finished." }
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        guard audioPlayer === player else { return }
+        stop()
+        errorMessage = error?.localizedDescription ?? "Could not decode the audio recording."
+    }
+
+    private func deactivateSession() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

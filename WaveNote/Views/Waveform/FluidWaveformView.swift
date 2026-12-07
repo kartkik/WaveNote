@@ -13,14 +13,13 @@ struct FluidWaveformView: View {
     var primaryColor: Color = .appBlue
     var secondaryColor: Color = .appBlueLight
     var tertiaryColor: Color = .appBlueMedium
+    var isAnimating = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(paused: !isAnimating || reduceMotion)) { timeline in
             Canvas { context, size in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                
-                let width = size.width
-                let height = size.height
+                let time = isAnimating && !reduceMotion ? timeline.date.timeIntervalSinceReferenceDate : 0
                 
                 let wave1 = generateSmoothPath(
                     for: samples,
@@ -76,7 +75,7 @@ struct FluidWaveformView: View {
             
             // Access the sample with an index offset to create wave layers / parallax
             let sampleIndex = max(0, min(count - 1, i + sampleOffset))
-            let rawSample = CGFloat(samples[sampleIndex])
+            let rawSample = CGFloat(min(1, max(0, samples[sampleIndex])))
             
             // Add a small breathing animation so the wave has a tiny bit of movement even when silent
             let breathing = 0.03 * sin(CGFloat(i) * 0.15 + timePhase)

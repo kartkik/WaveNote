@@ -1,157 +1,48 @@
-# WaveNote 🎙️
+# VoicePad
 
-A iOS audio recorder built entirely in **Swift** and **SwiftUI**. Record voice memos with real-time waveform visualisation, manage your library, and play back any recording — all from a single, elegant screen.
+VoicePad is a native SwiftUI notebook for voice recordings and written notes. Record with live metering, mark moments with bookmarks, or write and dictate through the iOS keyboard. Search the local library by note, transcript, summary, folder, or tag.
 
-## 📱 Demo
+## Run the project
 
-[![Watch Demo](assets/thumbnail.png)](assets/demo.mov)
+1. Open `WaveNote.xcodeproj` in Xcode and select the `WaveNote` scheme.
+2. Choose an iPhone or iPad running iOS 26 or later. Set a signing team for a physical device.
+3. Record or write a note. The first welcome screen automatically sets up the Medium transcription model. Choose Set Up Later if you want to finish setup in Settings.
 
-> 📹 Click the thumbnail above to watch the full app demo (recorded on iPhone 17 Pro Simulator).
+The project and bundle identifier retain their existing names for compatibility. The app displays as VoicePad.
 
----
+## Local intelligence
 
-## ✨ Features
+VoicePad downloads its transcription model during setup and processes audio locally. Apple Intelligence supplies an on-device generative model when available. On unsupported devices, summaries use excerpts and Ask VoicePad shows matching source passages. Keyboard dictation availability depends on the system keyboard, language, and iOS settings.
 
-### 🎤 Recording
-- Tap the centered floating **mic button** to start recording instantly.
-- Audio is captured in **AAC / .m4a** format at **44,100 Hz** with high-quality encoding via `AVAudioRecorder`.
-- Live **metering at 30 fps** feeds three distinct waveform visualisations in real-time.
-- **Pause & resume** recording without losing progress.
-- Tap the green **"Done"** button to stop and save. A bounce-animated checkmark confirms the save.
+See [FEATURES.md](FEATURES.md) for the specification, [PROGRESS.md](PROGRESS.md) for implementation status, and [PRIVACY.md](PRIVACY.md) for data handling.
 
-### 📊 Real-Time Waveform Visualisations
-Three custom waveform components, all drawn with **SwiftUI `Canvas`** and `Path`:
+## Live capture, keyboard, and widgets
 
-| Component | Description |
-|---|---|
-| **`WaveformView`** | A 60-bar rolling waveform with opacity gradient — used during both recording and playback. |
-| **`CircularWaveformView`** | A concentric, multi-layered pulsing glow ring that reacts to audio levels — displayed in the expanded player sheet. |
-| **`FluidWaveformView`** | An organic, multi-wave fluid animation with parallax layers — used in the compact sheet and the splash screen. |
+- Use the round red record button in **Notes** for simultaneous recording and on-device captions. The live recognizer uses the selected transcription language, or the device locale when the setting is automatic. The recording and latest transcript are saved to the library. If Apple’s speech recognizer is unavailable, VoicePad uses the downloaded transcription model to show captions in short updates. If neither route is available, VoicePad records audio and explains why captions are unavailable. Use **More Capture Options → Record Audio Only** to skip live transcription.
+- In **Notes → Keyboard Dictation**, dictate, review, and select **Send to Keyboard**. In iOS **Settings → General → Keyboard → Keyboards → Add New Keyboard**, add VoicePad and allow Full Access for local draft sharing. Switch to VoicePad in a text field and tap the **Insert VoicePad Dictation** waveform button. You can also copy and paste the draft without enabling the extension.
+- Add **Live Recording**, **New Note**, or **Agenda** from the widget gallery. Each has a small Home Screen widget and circular and rectangular Lock Screen variants. These shortcuts display no note content.
+- For a signed device build, register the App Group `group.ai.wavenote.app` with the Apple Developer team and grant it to the WaveNote and VoicePadKeyboard targets. Use the same signing team for the app and both extensions. No server setup is required.
 
-All three are driven by a `Timer`-based metering loop updating at **30 fps** and read `averagePower(forChannel:)` dB values mapped to a normalised `0…1` range.
+### Choose a transcription model
 
-### 📂 Recordings List
-- Displays each recording's **title**, **duration**, and **date/time**.
-- Inline actions per row:
-  - ▶️ **Play / Pause** capsule button
-  - ❤️ **Favourite** toggle with spring bounce animation
-  - ✈️ **Share** via native `ShareLink`
-  - ⋯ **Context menu** → Rename · Delete
-- Filter tabs: **All** and **Favourites**.
-- Integrated **search bar** for instant title filtering.
-
-### 🔊 Audio Playback
-- Tapping a recording opens a unified **slide-up bottom sheet** (compact or expanded).
-- Controls include:
-  - **Play / Pause** toggle
-  - **Skip ±10 seconds** (forward / backward)
-  - **Slider scrubber** with elapsed & total time labels
-  - Real-time **circular waveform** + **rolling bar waveform** during playback
-- Playback powered by `AVAudioPlayer` with metering enabled.
-
-### 🎨 Design & UX
-- **Animated splash screen** with a waveform icon (`symbolEffect`), fade-in text, and a fluid wave footer.
-- **Haptic feedback** on every interactive element (record, play, pause, favourite, delete, tab switch) using `UIImpactFeedbackGenerator` and `UINotificationFeedbackGenerator`.
-- Clean **black-and-white minimalist** aesthetic with blue waveform accent highlights.
-- Smooth **spring animations** on sheet expand/collapse, save confirmation, and heart toggle.
-
----
-
-## 🏗️ Architecture
-
-The project follows the **MVVM** pattern with a clear separation between data, services, view models, and views:
-
-```
-WaveNote/
-├── WaveNoteApp.swift                           — App entry point
-│
-├── Models/
-│   └── Recording.swift                         — Codable data model (id, title, url, date, duration, isFavorited)
-│
-├── Services/
-│   ├── AudioRecorderService.swift              — AVAudioRecorder wrapper + 30 fps metering timer
-│   ├── AudioPlayerService.swift                — AVAudioPlayer wrapper + progress/metering timer
-│   ├── FileStorageService.swift                — JSON metadata persistence + audio file management
-│   ├── HapticFeedback.swift                    — Centralised haptic feedback helpers
-│   └── AppLogger.swift                         — Lightweight tagged logger
-│
-├── ViewModels/
-│   ├── RecorderViewModel.swift                 — Recording flow, permission handling, waveform buffer, list CRUD
-│   └── PlayerViewModel.swift                   — Playback state bridge between service and views
-│
-└── Views/
-    ├── Main/
-    │   ├── ContentView.swift                   — Splash → Home transition controller
-    │   ├── SplashView.swift                    — Animated launch screen
-    │   └── HomeView.swift                      — Main screen: header, search, tabs, list, bottom sheet
-    ├── Components/
-    │   └── RecordingRowView.swift              — Recording list row with inline controls
-    └── Waveform/
-        ├── WaveformView.swift                  — Rolling bar waveform (Canvas)
-        ├── CircularWaveformView.swift          — Pulsing glow ring visualiser (TimelineView)
-        └── FluidWaveformView.swift             — Organic multi-layer wave (Canvas + TimelineView)
-```
-
-### Key Design Decisions
-
-- **Single-screen UI** — the entire experience lives in `HomeView` with a dynamic bottom sheet that morphs between compact, expanded, recording, and playback states.
-- **No third-party dependencies** — the project uses only Apple frameworks (`AVFoundation`, `SwiftUI`, `UIKit` for haptics).
-- **30 fps metering** strikes the best balance between smooth animation and battery efficiency.
-
----
-
-## 📋 Requirements
-
-| Requirement | Version |
-|---|---|
-| **Xcode** | 16.0+ |
-| **iOS Deployment Target** | 18.0+ |
-| **Swift** | 5.9+ |
-| **Device** | Physical iPhone recommended (microphone access) |
-
-> **Note:** Audio recording works on a physical device. The iOS Simulator can use the host Mac's microphone if enabled.
-
----
-
-## 🚀 Setup Instructions
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/kartkik/WaveNote.git
-   cd WaveNote
-   ```
-
-2. **Open in Xcode**
-   ```bash
-   open WaveNote.xcodeproj
-   ```
-
-3. **Configure signing**
-   - Navigate to the **WaveNote** target → **Signing & Capabilities**.
-   - Select your **Team** (Personal Team works for device testing).
-
-4. **Build & Run**
-   - Select a physical device or simulator.
-   - Press `⌘R` to build and run.
-
-5. **Grant microphone permission** when prompted on first launch.
-
----
+Open **Settings → Transcription Model** to choose Low, Medium, High, or Ultra and see which model is active. Setup shows download progress separately from local preparation. Use **Redownload** if a model fails to open.
 
 
+### Keyboard clipboard
 
----
+Tap the clipboard icon, then **Paste** to insert and save the current text or links locally. Pasted images are saved for reuse. Tap a saved text or link to insert it. Tap an image to copy it back to the iOS clipboard for pasting into an app that accepts images. Use the delete buttons or **Clear History** to remove saved items. The clipboard panel works from user-initiated pastes and does not track other apps' copy events.
 
-## ✅ Bonus Features Implemented
 
-- [x] **Rename recordings** — inline context menu → alert with text field
-- [x] **Delete recordings** — context menu with destructive action + file cleanup
-- [x] **Favourite recordings** — heart toggle with spring bounce animation + dedicated filter tab
-- [x] **Share recordings** — native SwiftUI `ShareLink` for each row
-- [x] **Background audio recording** — `UIBackgroundModes: audio` enabled in `Info.plist`
-- [x] **Haptic feedback** — contextual haptics on every interactive element
-- [x] **Animated splash screen** — logo spring, text fade, fluid waveform footer
-- [x] **Pause & resume recording** — without losing the current session
-- [x] **Search** — instant title filtering across all recordings
+The VoicePad keyboard has emoji categories, recents, skin-tone choices for supported emoji, and a system keyboard switcher. For Apple’s full emoji picker or dictation directly into another app’s active field, use the iOS keyboard via the globe. In VoicePad’s dictation editor, words appear in the draft field as speech is recognized. For cross-app transfer, stop and send the draft, then insert it with the VoicePad keyboard.
 
----
+Replay the animated introduction from **Settings → Show Welcome Screen**.
+
+## Annual transcription subscription
+
+VoicePad offers one free transcription preview of up to 60 seconds on a device. The preview is shared by saved-recording transcription, live captions, and VoicePad dictation. A preview that produces text uses the single preview even when the clip is shorter than a minute. A failed or silent attempt leaves the preview available. Audio recording and access to existing notes and transcripts remain available after the preview.
+
+Create an **auto-renewable, one-year** subscription named **VoicePad Annual Transcription** in App Store Connect for the VoicePad app. Use product ID `ai.wavenote.app.annual`, select your desired U.S. price point around **US$20 per year**, and review Apple’s prices for the storefronts you enable. StoreKit supplies the current regional price. Future price changes can be made in App Store Connect while retaining the product ID.
+
+For local purchase testing, select the **VoicePad Local StoreKit** scheme and run from Xcode on an iPhone simulator. The scheme already loads `VoicePad.storekit`, which has a US$20.00 test price. Open **Upgrade** to make a simulated purchase. To test the unsubscribed state again, delete the test transaction under **Debug → StoreKit → Manage Transactions** and relaunch. Select a different storefront in the StoreKit configuration to check currency display. For App Store Connect pricing, use the standard **WaveNote** scheme. Supply a hosted privacy-policy URL, complete the subscription metadata, and submit the subscription with the app for review.
+
+To preview the subscription screens independently of StoreKit transactions, open **Edit Scheme → Run → Arguments** for **VoicePad Local StoreKit**. Enable either `-VoicePadPreviewSubscribed` or `-VoicePadPreviewUnsubscribed` and rerun on an iPhone simulator. Disable both arguments to test purchases. These arguments only affect Debug builds on the simulator.

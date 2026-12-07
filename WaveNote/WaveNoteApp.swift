@@ -8,10 +8,15 @@
 import SwiftUI
 
 @main
-struct WaveNoteApp: App {
+struct VoicePadApp: App {
+    init() {
+        _ = ReminderService.shared
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .task { await SubscriptionStore.shared.start() }
         }
     }
 }

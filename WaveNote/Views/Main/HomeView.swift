@@ -1,468 +1,382 @@
-//
-//  HomeView.swift
-//  WaveNote
-//
-//  Created by twixx on 09/06/26.
-//
+import AVFoundation
 import SwiftUI
 
 struct HomeView: View {
-
-    @State private var recorderVM = RecorderViewModel()
-    @State private var playerVM   = PlayerViewModel()
-    
-    @State private var selectedTab = "All"
-    @State private var searchQuery = ""
-    @State private var isSheetExpanded = false
-
-    private var filteredRecordings: [Recording] {
-        var result = recorderVM.recordings
-        if !searchQuery.isEmpty {
-            result = result.filter { $0.title.localizedCaseInsensitiveContains(searchQuery) }
-        }
-        else if selectedTab == "Favorites" {
-            return result.filter { $0.isFavorited }
-        }
-        return result
+    private enum UpgradeSource: String, Identifiable {
+        case home, recording
+        var id: String { rawValue }
     }
 
+    private enum CaptureMode { case audio, live }
+
+    @Binding var shortcut: VoicePadShortcut?
+    let canUseShortcut: Bool
+    @State private var selectedTab = "notes"
+    @State private var selectedNote: NoteRoute?
+    @State private var selectedFavorite: NoteRoute?
+    @State private var selectedReminder: NoteRoute?
+    @State private var keyboardDictation = false
+    @State private var confirmLiveCapture = false
+    @State private var upgradeSource: UpgradeSource?
+    @State private var recordingAfterUpgrade: CaptureMode?
+    @State private var library = RecorderViewModel()
+    @State private var player = PlayerViewModel()
+    @State private var search = ""
+    @State private var folder = ""
+    @State private var tag = ""
+    @State private var archived = false
+    @State private var oldestFirst = false
+    @State private var composing = false
+    @State private var importing = false
+
     var body: some View {
-        ZStack {
-            Color.white
-                .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("WaveNote")
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(.black)
-                    
-                    Spacer()
-                    
-                    HStack(spacing: 20) {
-                        Button(action: {
-
-                          recorderVM.toggleRecording()
-                        }) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.black)
-                        }
-                        
-            
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 16)
-
-                HStack(spacing: 12) {
-                    HStack {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundStyle(.gray)
-                        
-                        TextField("Search", text: $searchQuery)
-                            .foregroundStyle(.black)
-                            .textInputAutocapitalization(.never)
-                        
-                        
-               
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color.appLightGray)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
-
-                HStack(spacing: 8) {
-                    ForEach(["All", "Favorites"], id: \.self) { tab in
-                        Button(action: {
-                            HapticFeedback.selection()
-                            selectedTab = tab
-                        }) {
-                            Text(tab)
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(selectedTab == tab ? .black : .gray)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
-                                .background(selectedTab == tab ? Color.appLightGray : Color.clear)
-                                .clipShape(Capsule())
-                        }
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
-
-                if filteredRecordings.isEmpty {
-                    Spacer()
-                    VStack(spacing: 12) {
-                        Image(systemName: "waveform.slash")
-                            .font(.system(size: 38))
-                            .foregroundStyle(Color.gray.opacity(0.3))
-                        Text(selectedTab == "All" ? "No recordings yet" : "No \(selectedTab.lowercased()) items")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Color.gray.opacity(0.5))
-                    }
-                    Spacer()
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 4) {
-                            ForEach(filteredRecordings) { recording in
-                                RecordingRowView(
-                                    recording: recording,
-                                    isActive: playerVM.currentRecording?.id == recording.id && playerVM.isPlaying,
-                                    onTap: {
-                                        if playerVM.currentRecording?.id == recording.id {
-                                            playerVM.togglePlayPause()
-                                        } else {
-                                            playerVM.play(recording)
-                                        }
-                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                                            isSheetExpanded = true
-                                        }
-                                    },
-                                    onDelete: {
-                                        if playerVM.currentRecording?.id == recording.id {
-                                            playerVM.stop()
-                                        }
-                                        recorderVM.delete(recording)
-                                    },
-                                    onRename: { newTitle in
-                                        recorderVM.rename(recording, to: newTitle)
-                                    },
-                                    onFavorite: {
-                                        recorderVM.toggleFavorite(recording)
-                                    }
-                                )
+        TabView(selection: $selectedTab) {
+            NavigationStack {
+                feed(title: "VoicePad", items: notes, empty: "No Notes", selection: $selectedNote,
+                     showUpcoming: search.isEmpty && !archived)
+                    .searchable(text: $search, prompt: "Search notes, transcripts and tags")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            NavigationLink {
+                                AskVoicePad(library: library, player: player)
+                            } label: {
+                                Label("Ask VoicePad", systemImage: "sparkle.magnifyingglass")
                             }
                         }
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, 120)
+                        if !SubscriptionStore.shared.hasSubscription {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button { upgradeSource = .home } label: {
+                                    Label("Upgrade", systemImage: "sparkles")
+                                        .labelStyle(.titleAndIcon)
+                                        .font(.subheadline.weight(.semibold))
+                                }
+                                .tint(VoicePadStyle.accent)
+                            }
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Menu("Filters", systemImage: "line.3.horizontal.decrease") {
+                                Toggle("Archived", isOn: $archived)
+                                Toggle("Oldest First", isOn: $oldestFirst)
+                                if !library.folders.isEmpty { Picker("Folder", selection: $folder) {
+                                    Text("All Folders").tag("")
+                                    ForEach(library.folders, id: \.self) { Text($0).tag($0) }
+                                } }
+                                if !tags.isEmpty { Picker("Tag", selection: $tag) {
+                                    Text("All Tags").tag("")
+                                    ForEach(tags, id: \.self) { Text($0).tag($0) }
+                                } }
+                                Button("Import Audio", systemImage: "square.and.arrow.down") { importing = true }
+                            }
+                        }
+                    }
+                    .safeAreaInset(edge: .bottom, spacing: 0) { captureBar }
+            }
+            .tabItem { Label("Notes", systemImage: "note.text") }
+            .tag("notes")
+
+            NavigationStack {
+                feed(title: "Favorites", items: library.recordings.filter { $0.isFavorited && !$0.isArchived },
+                     empty: "No Favorites", selection: $selectedFavorite)
+            }
+            .tabItem { Label("Favorites", systemImage: "heart") }
+            .tag("favorites")
+
+            NavigationStack {
+                feed(title: "Agenda", items: upcoming, empty: "No Upcoming Reminders", selection: $selectedReminder,
+                     chronological: true)
+            }
+            .tabItem { Label("Agenda", systemImage: "calendar") }
+            .tag("agenda")
+
+            NavigationStack {
+                FolderLibrary(library: library, player: player)
+            }
+            .tabItem { Label("Folders", systemImage: "folder") }
+            .tag("folders")
+
+            NavigationStack {
+                VoicePadSettings(library: library, player: player)
+            }
+            .tabItem { Label("Settings", systemImage: "gearshape") }
+            .tag("settings")
+        }
+        .tint(VoicePadStyle.accent)
+        .onChange(of: SubscriptionStore.shared.hasSubscription, initial: true) { _, subscribed in
+            if subscribed { library.resumeTranscriptions() }
+        }
+        .onChange(of: shortcut, initial: true) { _, _ in openShortcut() }
+        .onChange(of: canUseShortcut) { _, _ in openShortcut() }
+        .sheet(isPresented: $keyboardDictation) { KeyboardDictationView().privacyShield() }
+        .sheet(item: $upgradeSource, onDismiss: resumeCaptureAfterUpgrade) { source in
+            NavigationStack {
+                SubscriptionView(
+                    recordAudio: source == .recording ? { closeUpgrade(toRecord: .audio) } : nil,
+                    recordLive: source == .recording ? { closeUpgrade(toRecord: .live) } : nil
+                )
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close Upgrade", systemImage: "xmark") { upgradeSource = nil }
+                            .labelStyle(.iconOnly)
                     }
                 }
             }
-
-            let isSheetVisible = recorderVM.isRecording || recorderVM.isPaused || playerVM.isPlaying || playerVM.currentRecording != nil || recorderVM.saveSuccess
-            
-            if isSheetVisible {
-                VStack {
-                    Spacer()
-                    
-                    VStack(spacing: 16) {
-                        if recorderVM.saveSuccess {
-                            VStack(spacing: 16) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 48))
-                                    .foregroundStyle(Color.appGreen)
-                                    .symbolEffect(.bounce, value: recorderVM.saveSuccess)
-                                Text("Saved Successfully!")
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(.black)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .frame(height: isSheetExpanded ? 350 : 120)
-                        } else {
-                            if isSheetExpanded {
-                            VStack(spacing: 20) {
-                                Button(action: {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                        isSheetExpanded = false
-                                    }
-                                }) {
-                                    Image(systemName: "chevron.down")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(Color.black.opacity(0.5))
-                                        .padding(6)
-                                        .background(Color.appLightGray)
-                                        .clipShape(Circle())
-                                }
-                                
-                                VStack(spacing: 4) {
-                                    Text(recorderVM.isRecording ? "New Voice Memo" : (playerVM.currentRecording?.title ?? ""))
-                                        .font(.system(size: 20, weight: .bold))
-                                        .foregroundStyle(.black)
-                                        .lineLimit(1)
-                                    
-                                    Text(recorderVM.isRecording ? "Recording..." : (playerVM.currentRecording?.formattedDate ?? ""))
-                                        .font(.system(size: 12, weight: .medium))
-                                        .foregroundStyle(.gray)
-                                }
-                                .padding(.top, 4)
-                                
-                                
-                                HStack(spacing: 24) {
-                                    if !recorderVM.isRecording && !recorderVM.isPaused {
-                                        Button(action: {
-                                            HapticFeedback.light()
-                                            playerVM.skipBackward()
-                                        }) {
-                                            Image(systemName: "gobackward.10")
-                                                .font(.system(size: 20, weight: .semibold))
-                                                .foregroundStyle(.black)
-                                                .frame(width: 44, height: 44)
-                                                .background(Color.appLightGray)
-                                                .clipShape(Circle())
-                                        }
-                                    }
-
-                                    ZStack {
-                                        CircularWaveformView(
-                                            samples: recorderVM.isRecording || recorderVM.isPaused
-                                            ? recorderVM.waveformSamples
-                                            : playerVM.waveformSamples,
-                                            primaryColor: .appBlue,
-                                            secondaryColor: .appBlueLight,
-                                            tertiaryColor: .appBlueMedium
-                                        )
-                                        .frame(width: 180, height: 180)
-                                        
-                                        Button(action: {
-                                            HapticFeedback.medium()
-                                            if recorderVM.isRecording || recorderVM.isPaused {
-                                                recorderVM.togglePauseResume()
-                                            } else {
-                                                playerVM.togglePlayPause()
-                                            }
-                                        }) {
-                                            ZStack {
-                                                Circle()
-                                                    .fill(Color.appLightGray)
-                                                    .frame(width: 76, height: 76)
-                                                    .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
-                                                
-                                                Image(systemName: (recorderVM.isRecording && !recorderVM.isPaused) || playerVM.isPlaying
-                                                      ? "pause.fill"
-                                                      : "play.fill")
-                                                    .font(.system(size: 26, weight: .bold))
-                                                    .foregroundStyle(.black)
-                                            }
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-
-                                    if !recorderVM.isRecording && !recorderVM.isPaused {
-                                        Button(action: {
-                                            HapticFeedback.light()
-                                            playerVM.skipForward()
-                                        }) {
-                                            Image(systemName: "goforward.10")
-                                                .font(.system(size: 20, weight: .semibold))
-                                                .foregroundStyle(.black)
-                                                .frame(width: 44, height: 44)
-                                                .background(Color.appLightGray)
-                                                .clipShape(Circle())
-                                        }
-                                    }
-                                }
-                                .padding(.vertical, 8)
-                                
-                                if !recorderVM.isRecording && !recorderVM.isPaused {
-                                    VStack(spacing: 12) {
-                                        WaveformView(
-                                            samples: playerVM.waveformSamples,
-                                            barColor: .appBlue
-                                        )
-                                        .frame(height: 48)
-                                        .padding(.horizontal, 24)
-                                        
-                                        VStack(spacing: 4) {
-                                            Slider(
-                                                value: Binding(
-                                                    get: { playerVM.duration > 0 ? playerVM.currentTime / playerVM.duration : 0 },
-                                                    set: { playerVM.seek(to: $0 * playerVM.duration) }
-                                                )
-                                            )
-                                            .tint(.black)
-                                            .padding(.horizontal, 24)
-                                            
-                                            HStack {
-                                                Text(formatDuration(playerVM.currentTime))
-                                                Spacer()
-                                                Text(formatDuration(playerVM.duration))
-                                            }
-                                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                                            .foregroundStyle(.gray)
-                                            .padding(.horizontal, 28)
-                                        }
-                                    }
-                                } else {
-                                    VStack(spacing: 12) {
-                                        // Live rolling bar waveform (normal wave)
-                                        WaveformView(
-                                            samples: recorderVM.waveformSamples,
-                                            barColor: .appBlue
-                                        )
-                                        .frame(height: 48)
-                                        .padding(.horizontal, 24)
-                                        
-                                        // Recording Duration Timer
-                                        Text(formatDuration(recorderVM.recordingDuration))
-                                            .font(.system(size: 32, weight: .bold, design: .monospaced))
-                                            .foregroundStyle(.black)
-                                    }
-                                }
-                            }
-                        } else {
-                            // ── Compact Sheet Layout ──
-                            VStack(spacing: 16) {
-                                Button(action: {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                        isSheetExpanded = true
-                                    }
-                                }) {
-                                    Image(systemName: "chevron.up")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(Color.black.opacity(0.5))
-                                        .padding(6)
-                                        .background(Color.appLightGray)
-                                        .clipShape(Circle())
-                                }
-                                
-                                ZStack {
-                                    Capsule()
-                                        .fill(Color.appDivider.opacity(0.9))
-                                        .frame(height: 56)
-                                    
-                                    FluidWaveformView(
-                                        samples: recorderVM.isRecording || recorderVM.isPaused
-                                        ? recorderVM.waveformSamples
-                                        : playerVM.waveformSamples,
-                                        primaryColor: .appBlue,
-                                        secondaryColor: .appBlueLight,
-                                        tertiaryColor: .appBlueMedium
-                                    )
-                                    .frame(height: 56)
-                                    .clipShape(Capsule())
-                                    
-                                    HStack {
-                                        Button(action: {
-                                            HapticFeedback.medium()
-                                            if recorderVM.isRecording || recorderVM.isPaused {
-                                                recorderVM.togglePauseResume()
-                                            } else {
-                                                playerVM.togglePlayPause()
-                                            }
-                                        }) {
-                                            Image(systemName: (recorderVM.isRecording && !recorderVM.isPaused) || playerVM.isPlaying
-                                                  ? "pause.fill"
-                                                  : "play.fill")
-                                                .font(.system(size: 16, weight: .bold))
-                                                .foregroundStyle(.black)
-                                                .frame(width: 32, height: 32)
-                                        }
-                                        .padding(.leading, 18)
-                                        
-                                        Text(formatDuration(recorderVM.isRecording || recorderVM.isPaused ? recorderVM.recordingDuration : playerVM.currentTime))
-                                            .font(.system(size: 16, weight: .bold, design: .monospaced))
-                                            .foregroundStyle(.black)
-                                        
-                                        Spacer()
-                                    }
-                                }
-                                .padding(.horizontal, 24)
-                            }
-                        }
-                        
-                        // Done Green Button (Always visible at the bottom of the sheet)
-                        Button(action: {
-                            if recorderVM.isRecording || recorderVM.isPaused {
-                                HapticFeedback.success()
-                                recorderVM.toggleRecording()
-                            } else {
-                                HapticFeedback.light()
-                                playerVM.stop()
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                    isSheetExpanded = false
-                                }
-                            }
-                        }) {
-                            HStack {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .bold))
-                                Text("Done")
-                                    .font(.system(size: 16, weight: .bold))
-                            }
-                            .foregroundStyle(Color.appGreen)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(Color.appGreenBg)
-                            .clipShape(Capsule())
-                        }
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, 20)
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: isSheetExpanded ? 32 : 48))
-                    .padding(.horizontal, isSheetExpanded ? 0 : 16)
-                    .padding(.bottom, isSheetExpanded ? 0 : 16)
-                    .background(
-                        RoundedRectangle(cornerRadius: isSheetExpanded ? 32 : 48)
-                            .fill(Color.white)
-                            .shadow(color: Color.black.opacity(0.12), radius: 20, x: 0, y: -6)
-                    )
-                    .frame(maxWidth: isSheetExpanded ? .infinity : 320)
-                    .padding(.bottom, isSheetExpanded ? 0 : 12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                .ignoresSafeArea(edges: isSheetExpanded ? .bottom : [])
-                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: isSheetVisible)
-            }
-            
-            if !isSheetVisible {
-                VStack {
-                    Spacer()
-                    
-                    Button(action: {
-                        HapticFeedback.heavy()
-                        recorderVM.toggleRecording()
-                    }) {
-                        ZStack {
-                            Circle()
-                                .fill(Color.black)
-                                .frame(width: 72, height: 72)
-                                .shadow(color: Color.black.opacity(0.25), radius: 16, x: 0, y: 8)
-                            
-                            Image(systemName: "mic.fill")
-                                .font(.system(size: 28, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
-                    }
-                    .padding(.bottom, 28)
-                    .transition(.scale.combined(with: .opacity))
-                }
-                .ignoresSafeArea(edges: .bottom)
-                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: isSheetVisible)
+            .presentationDetents([.fraction(0.85), .large])
+            .presentationDragIndicator(.visible)
+            .privacyShield()
+        }
+        .confirmationDialog("Start a live recording?", isPresented: $confirmLiveCapture, titleVisibility: .visible) {
+            Button("Start Live Recording") { startRecording(.live) }
+            Button("Record Audio Only") { startRecording(.audio) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
+            guard notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                    == AVAudioSession.InterruptionType.began.rawValue else { return }
+            library.handleInterruption()
+            player.handleInterruption()
+        }
+        .sheet(isPresented: $composing) { NoteEditor(library: library).privacyShield() }
+        .sheet(isPresented: Binding(get: { library.isRecording }, set: { _ in })) {
+            RecordingSheetView(recorder: library)
+                .privacyShield()
+                .presentationDetents([.large])
+                .interactiveDismissDisabled()
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
+            switch result {
+            case .success(let url): Task { await library.importAudio(url) }
+            case .failure(let error): library.errorMessage = error.localizedDescription
             }
         }
-        .onChange(of: recorderVM.saveSuccess) { oldValue, newValue in
-            if oldValue == true && newValue == false {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    isSheetExpanded = false
-                }
-            }
-        }
-        .alert("Microphone Access Needed", isPresented: $recorderVM.showPermissionAlert) {
+        .alert("Microphone Access Needed", isPresented: $library.showPermissionAlert) {
             Button("Open Settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Please allow microphone access in Settings to record audio.")
+            Text("Allow microphone access in Settings to record audio.")
+        }
+        .alert("VoicePad", isPresented: Binding(
+            get: { !library.isRecording && (library.errorMessage != nil || player.errorMessage != nil) },
+            set: { if !$0 { library.errorMessage = nil; player.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(library.errorMessage ?? player.errorMessage ?? "")
         }
     }
 
-    private func formatDuration(_ duration: TimeInterval) -> String {
-        let minutes = Int(duration) / 60
-        let seconds = Int(duration) % 60
-        return String(format: "%02d:%02d", minutes, seconds)
+    private var tags: [String] { Set(library.recordings.flatMap(\.tags)).sorted() }
+    private func openDictation() {
+        guard !library.isRecording && !library.isRequestingPermission else { return }
+        player.stop()
+        keyboardDictation = true
     }
-}
 
-#Preview {
-    HomeView()
+    private func requestLiveRecording(confirmStart: Bool = false) {
+        guard !library.isRecording, !library.isRequestingPermission, library.pendingRecording == nil,
+              upgradeSource == nil else { return }
+        if !SubscriptionStore.shared.hasSubscription {
+            upgradeSource = .recording
+        } else if confirmStart {
+            confirmLiveCapture = true
+        } else {
+            startRecording(.live)
+        }
+    }
+
+    private func startRecording(_ mode: CaptureMode) {
+        guard !library.isRecording, !library.isRequestingPermission, library.pendingRecording == nil else { return }
+        player.stop()
+        library.toggleRecording(live: mode == .live)
+    }
+
+    private func closeUpgrade(toRecord mode: CaptureMode) {
+        recordingAfterUpgrade = mode
+        upgradeSource = nil
+    }
+
+    private func resumeCaptureAfterUpgrade() {
+        guard let mode = recordingAfterUpgrade else { return }
+        recordingAfterUpgrade = nil
+        if mode == .live && !TranscriptionAccess.shared.canStart {
+            requestLiveRecording()
+        } else {
+            startRecording(mode)
+        }
+    }
+
+    private func openShortcut() {
+        guard canUseShortcut, let shortcut else { return }
+        self.shortcut = nil
+        switch shortcut {
+        case .agenda:
+            selectedTab = "agenda"
+        case .write:
+            selectedTab = "notes"
+            if !library.isRecording && !keyboardDictation { composing = true }
+        case .record:
+            selectedTab = "notes"
+            if !keyboardDictation && !composing {
+                requestLiveRecording(confirmStart: true)
+            }
+        }
+    }
+
+    private var upcoming: [Recording] {
+        library.recordings.filter { ($0.reminder ?? .distantPast) > .now }
+            .sorted { ($0.reminder ?? .distantFuture) < ($1.reminder ?? .distantFuture) }
+    }
+
+    private var notes: [Recording] {
+        let filtered = library.matchingRecordings(search).filter {
+            $0.isArchived == archived && (folder.isEmpty || !library.folders.contains(folder) || $0.folder == folder) &&
+                (tag.isEmpty || $0.tags.contains(tag))
+        }
+        return filtered.sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            return oldestFirst ? $0.date < $1.date : $0.date > $1.date
+        }
+    }
+
+    private var captureBar: some View {
+        VStack(spacing: 10) {
+            if let active = player.currentRecording {
+                HStack {
+                    Button { player.togglePlayPause() } label: {
+                        Label(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill")
+                            .labelStyle(.iconOnly)
+                    }
+                    Text(active.title).font(.subheadline).lineLimit(1)
+                    Spacer()
+                    Button("Close Player", systemImage: "xmark") { player.stop() }.labelStyle(.iconOnly)
+                }
+            }
+            if library.pendingRecording != nil {
+                Button("Retry Saving Recording", action: library.retrySavingRecording)
+            }
+            HStack(spacing: 8) {
+                Menu {
+                    Button("Record Audio Only", systemImage: "mic") { startRecording(.audio) }
+                } label: {
+                    captureIcon("ellipsis", title: "More Capture Options")
+                }
+                .disabled(library.isRecording || library.isRequestingPermission || library.pendingRecording != nil)
+                Button(action: openDictation) {
+                    captureIcon("waveform", title: "Keyboard Dictation")
+                }
+                .disabled(library.isRecording || library.isRequestingPermission)
+                Button { composing = true } label: {
+                    Label("Write", systemImage: "square.and.pencil").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(VoicePadButtonStyle(.secondary))
+                RecordingButton(action: .start, isBusy: library.isRequestingPermission) { requestLiveRecording() }
+                    .disabled(library.isRecording || library.isRequestingPermission || library.pendingRecording != nil)
+            }
+            .padding(6)
+            .background(VoicePadStyle.surface, in: RoundedRectangle(cornerRadius: 32))
+            .overlay {
+                RoundedRectangle(cornerRadius: 32)
+                    .strokeBorder(VoicePadStyle.accent.opacity(0.12))
+                    .allowsHitTesting(false)
+            }
+        }
+        .padding(.horizontal, VoicePadStyle.spacing)
+        .padding(.vertical, 10)
+        .background(VoicePadStyle.paper)
+    }
+
+    private func captureIcon(_ symbol: String, title: LocalizedStringKey) -> some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.semibold))
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
+            .accessibilityLabel(Text(title))
+    }
+
+    private func feed(title: String, items: [Recording], empty: String, selection: Binding<NoteRoute?>, chronological: Bool = false,
+                      showUpcoming: Bool = false) -> some View {
+        List {
+            if showUpcoming && !upcoming.isEmpty {
+                Section {
+                    ForEach(upcoming.prefix(2)) { note in
+                        noteCard(note, selection: selection, showReminder: true)
+                    }
+                } header: {
+                    HStack {
+                        Text("Coming Up")
+                        Spacer()
+                        Button("View Agenda") { selectedTab = "agenda" }
+                            .textCase(nil)
+                    }
+                }
+            }
+            if items.isEmpty {
+                ContentUnavailableView(empty, systemImage: chronological ? "calendar" : "waveform",
+                    description: title == "VoicePad" && library.recordings.isEmpty
+                        ? Text("Record an idea or write a note.") : nil)
+                    .listRowBackground(Color.clear)
+            } else {
+                ForEach(groups(for: items, reminders: chronological)) { group in
+                    Section {
+                        ForEach(group.notes) { note in noteCard(note, selection: selection, showReminder: chronological) }
+                    } header: {
+                        Text(group.title).font(.caption.weight(.semibold))
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(VoicePadStyle.paper)
+        .navigationTitle(title)
+        .noteCardDestination(selection: selection, library: library, player: player)
+    }
+
+    private func noteCard(_ note: Recording, selection: Binding<NoteRoute?>, showReminder: Bool) -> some View {
+        NoteCard(note: note, library: library, player: player, open: { selection.wrappedValue = $0 }, showsReminder: showReminder)
+            .noteCardRow()
+            .swipeActions(edge: .leading) {
+                Button {
+                    library.toggleFavorite(note)
+                } label: {
+                    Label(note.isFavorited ? "Unfavorite" : "Favorite", systemImage: "heart")
+                }
+                .tint(VoicePadStyle.amber)
+            }
+    }
+
+    private func groups(for items: [Recording], reminders: Bool) -> [FeedGroup] {
+        let calendar = Calendar.current
+        var groups: [FeedGroup] = []
+        var positions: [String: Int] = [:]
+        for note in items {
+            let date = (reminders ? note.reminder : nil) ?? note.date
+            let day = calendar.startOfDay(for: date)
+            let pinned = !reminders && note.isPinned
+            let id = pinned ? "pinned" : String(day.timeIntervalSinceReferenceDate)
+            if let index = positions[id] {
+                groups[index].notes.append(note)
+            } else {
+                let title: String
+                if pinned {
+                    title = "Pinned"
+                } else if calendar.isDateInToday(date) {
+                    title = "Today"
+                } else if calendar.isDateInYesterday(date) {
+                    title = "Yesterday"
+                } else {
+                    title = date.formatted(date: .abbreviated, time: .omitted)
+                }
+                positions[id] = groups.count
+                groups.append(FeedGroup(id: id, title: title, notes: [note]))
+            }
+        }
+        return groups
+    }
+
+    private struct FeedGroup: Identifiable {
+        let id: String
+        let title: String
+        var notes: [Recording]
+    }
 }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2640" version="1.7">
+   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+      <BuildActionEntries>
+         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="YES">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="3F0441FB2FD7E6EB001F4B57" BuildableName="WaveNote.app" BlueprintName="WaveNote" ReferencedContainer="container:WaveNote.xcodeproj"/>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
+      <Testables>
+         <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="3F0442122FD7E6ED001F4B57" BuildableName="WaveNoteUITests.xctest" BlueprintName="WaveNoteUITests" ReferencedContainer="container:WaveNote.xcodeproj"/>
+         </TestableReference>
+      </Testables>
+   </TestAction>
+   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
+      <BuildableProductRunnable runnableDebuggingMode="0">
+         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="3F0441FB2FD7E6EB001F4B57" BuildableName="WaveNote.app" BlueprintName="WaveNote" ReferencedContainer="container:WaveNote.xcodeproj"/>
+      </BuildableProductRunnable>
+      <CommandLineArguments>
+         <CommandLineArgument argument="-VoicePadPreviewSubscribed" isEnabled="NO"/>
+         <CommandLineArgument argument="-VoicePadPreviewUnsubscribed" isEnabled="NO"/>
+      </CommandLineArguments>
+      <StoreKitConfigurationFileReference identifier="../../VoicePad.storekit"/>
+   </LaunchAction>
+   <AnalyzeAction buildConfiguration="Debug"/>
+</Scheme>

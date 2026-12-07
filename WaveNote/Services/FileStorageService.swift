@@ -1,68 +1,64 @@
-//
-//  FileStorageService.swift
-//  WaveNote
-//
-
 import Foundation
 
 final class FileStorageService {
-
     static let shared = FileStorageService()
-    private let metadataFileName = "recordings.json"
 
-    private var recordingsDirectory: URL {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let dir = docs.appendingPathComponent("Recordings", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
+    private let directory: URL
+
+    init(directory: URL = URL.documentsDirectory.appending(path: "Recordings", directoryHint: .isDirectory)) {
+        self.directory = directory
+    }
+    private var metadataURL: URL { directory.appending(path: "recordings.json") }
+
+    func newRecordingURL(fileExtension: String = "m4a") throws -> URL {
+        try prepareDirectory()
+        return directory.appending(path: "recording_\(UUID().uuidString).\(fileExtension)")
     }
 
-    private var metadataURL: URL {
-        recordingsDirectory.appendingPathComponent(metadataFileName)
+    func save(_ recordings: [Recording]) throws {
+        try prepareDirectory()
+        try JSONEncoder().encode(recordings).write(to: metadataURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-
-    func newRecordingURL() -> URL {
-        let name = "recording_\(Int(Date().timeIntervalSince1970)).m4a"
-        return recordingsDirectory.appendingPathComponent(name)
-    }
-
-
-    func save(_ recordings: [Recording]) {
-        do {
-            let data = try JSONEncoder().encode(recordings)
-            try data.write(to: metadataURL, options: .atomic)
-            AppLogger.info("Saved  successfully. Total recordings: \(recordings.count)", category: "FileStorage")
-        } catch {
-            AppLogger.error("FileStorageService save error: \(error.localizedDescription)", category: "FileStorage")
+    func load() throws -> [Recording] {
+        guard FileManager.default.fileExists(atPath: metadataURL.path) else { return [] }
+        try prepareDirectory()
+        let recordings = try JSONDecoder().decode([Recording].self, from: Data(contentsOf: metadataURL))
+        return recordings.map { recording in
+            var recording = recording
+            // iOS can move the app's data container while retaining its contents.
+            if let url = recording.url {
+                recording.url = directory.appending(path: url.lastPathComponent)
+            }
+            return recording
         }
     }
 
-    func load() -> [Recording] {
-        guard FileManager.default.fileExists(atPath: metadataURL.path) else {
-            AppLogger.info("File does not exist. Returning empty list.", category: "FileStorage")
-            return []
-        }
-        do {
-            let data = try Data(contentsOf: metadataURL)
-            let recordings = try JSONDecoder().decode([Recording].self, from: data)
-            let existing = recordings.filter { FileManager.default.fileExists(atPath: $0.url.path) }
-            AppLogger.info("Loaded \(existing.count) recordings successfully (\(recordings.count - existing.count) missing audio files filtered out).", category: "FileStorage")
-            return existing
-        } catch {
-            AppLogger.error("FileStorageService load error: \(error.localizedDescription)", category: "FileStorage")
-            return []
+    func loadFolders() throws -> Set<String> {
+        let url = directory.appending(path: "folders.json")
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        return try JSONDecoder().decode(Set<String>.self, from: Data(contentsOf: url))
+    }
+
+    func saveFolders(_ folders: Set<String>) throws {
+        try prepareDirectory()
+        try JSONEncoder().encode(folders.sorted()).write(to: directory.appending(path: "folders.json"),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    func delete(_ recording: Recording) throws {
+        if let url = recording.url, FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
         }
     }
 
-
-    func delete(_ recording: Recording) {
-        AppLogger.info("Attempting to delete audio file: \(recording.url.lastPathComponent)", category: "FileStorage")
-        do {
-            try FileManager.default.removeItem(at: recording.url)
-            AppLogger.info("Successfully deleted audio file.", category: "FileStorage")
-        } catch {
-            AppLogger.error("Failed to delete audio file: \(error.localizedDescription)", category: "FileStorage")
-        }
+    private func prepareDirectory() throws {
+        var folder = directory
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+        ])
+        var attributes = URLResourceValues()
+        attributes.isExcludedFromBackup = true
+        try folder.setResourceValues(attributes)
     }
 }

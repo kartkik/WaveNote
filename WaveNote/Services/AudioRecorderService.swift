@@ -1,124 +1,82 @@
-//
-//  AudioRecorderService.swift
-//  WaveNote
-//
-//  Created by twixx on 09/06/26.
-//
-import Foundation
 import AVFoundation
+import Foundation
 
 @Observable
-final class AudioRecorderService: NSObject {
-
-
-    var isRecording = false
-    var isPaused = false
-    var meteringLevel: Float = 0.0
-
-
+final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     private var audioRecorder: AVAudioRecorder?
-    private var meteringTimer: Timer?
-    private var currentURL: URL?
+    private(set) var isPaused = false
+    var onFailure: ((Error) -> Void)?
 
-    private func configureAudioSession() throws {
+    var duration: TimeInterval { audioRecorder?.currentTime ?? 0 }
+
+    var meteringLevel: Float {
+        guard let audioRecorder, audioRecorder.isRecording else { return 0 }
+        audioRecorder.updateMeters()
+        return max(0, (audioRecorder.averagePower(forChannel: 0) + 60) / 60)
+    }
+
+    func startRecording(to url: URL) throws {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
             try session.setActive(true)
-        } catch {
-            AppLogger.error("Failed to configure audio session: \(error.localizedDescription)", category: "AudioRecorder")
-            throw error
-        }
-    }
-
-
-    func startRecording(to url: URL) throws {
-        AppLogger.info("Attempting to start recording to URL: \(url.lastPathComponent)", category: "AudioRecorder")
-        do {
-            try configureAudioSession()
-
+            let standardQuality = UserDefaults.standard.string(forKey: "recordingQuality") == "Standard"
             let settings: [String: Any] = [
                 AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-                AVSampleRateKey: 44100.0,
+                AVSampleRateKey: standardQuality ? 24000.0 : 44100.0,
                 AVNumberOfChannelsKey: 1,
-                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+                AVEncoderAudioQualityKey: (standardQuality ? AVAudioQuality.medium : AVAudioQuality.high).rawValue
             ]
-
-            audioRecorder = try AVAudioRecorder(url: url, settings: settings)
-            audioRecorder?.delegate = self
-            audioRecorder?.isMeteringEnabled = true
-            audioRecorder?.record()
-
-            currentURL = url
-            isRecording = true
-            startMetering()
-            AppLogger.info("Successfully started recording.", category: "AudioRecorder")
+            let recorder = try AVAudioRecorder(url: url, settings: settings)
+            recorder.delegate = self
+            recorder.isMeteringEnabled = true
+            guard recorder.record() else { throw CaptureError.couldNotRecord }
+            audioRecorder = recorder
         } catch {
-            AppLogger.error("Failed to start recording: \(error.localizedDescription)", category: "AudioRecorder")
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            try? FileManager.default.removeItem(at: url)
             throw error
         }
     }
 
-    @discardableResult
     func stopRecording() -> URL? {
-        AppLogger.info("Stopping recording.", category: "AudioRecorder")
-        stopMetering()
-        audioRecorder?.stop()
-        isRecording = false
+        guard let recorder = audioRecorder else { return nil }
+        audioRecorder = nil
         isPaused = false
-        meteringLevel = 0
-        let url = currentURL
-        currentURL = nil
-
+        recorder.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        AppLogger.info("Recording stopped. File saved at: \(url?.lastPathComponent ?? "nil")", category: "AudioRecorder")
-        return url
+        return recorder.url
     }
 
     func pauseRecording() {
-        guard isRecording, !isPaused else { return }
         audioRecorder?.pause()
         isPaused = true
-        stopMetering()
-        AppLogger.info("Recording paused.", category: "AudioRecorder")
     }
 
-    func resumeRecording() {
-        guard isRecording, isPaused else { return }
-        audioRecorder?.record()
+    func resumeRecording() throws {
+        try AVAudioSession.sharedInstance().setActive(true)
+        guard audioRecorder?.record() == true else { throw CaptureError.couldNotRecord }
         isPaused = false
-        startMetering()
-        AppLogger.info("Recording resumed.", category: "AudioRecorder")
     }
 
-
-    private func startMetering() {
-        meteringTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            self?.updateMeter()
-        }
-        RunLoop.main.add(meteringTimer!, forMode: .common)
-    }
-
-    private func stopMetering() {
-        meteringTimer?.invalidate()
-        meteringTimer = nil
-    }
-
-    private func updateMeter() {
-        guard let recorder = audioRecorder, recorder.isRecording else { return }
-        recorder.updateMeters()
-        // averagePower is in dBFS (-160 to 0). Map to 0..1.
-        let avg = recorder.averagePower(forChannel: 0)
-        let minDb: Float = -60.0
-        let level = max(0, (avg - minDb) / -minDb)
-        meteringLevel = level
-    }
-}
-
-
-extension AudioRecorderService: AVAudioRecorderDelegate {
     func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
-        AppLogger.error("Recorder encode error: \(error?.localizedDescription ?? "unknown")", category: "AudioRecorder")
+        fail(recorder, error: error ?? CaptureError.couldNotRecord)
+    }
+
+    func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+        guard !flag else { return }
+        fail(recorder, error: CaptureError.couldNotRecord)
+    }
+
+    private func fail(_ recorder: AVAudioRecorder, error: Error) {
+        guard audioRecorder === recorder else { return }
         _ = stopRecording()
+        onFailure?(error)
+    }
+
+    private enum CaptureError: LocalizedError {
+        case couldNotRecord
+
+        var errorDescription: String? { "The audio recorder could not record." }
     }
 }

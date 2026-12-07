@@ -1,0 +1,51 @@
+{
+  "identifier": "C163B77B-1630-40C6-818C-80E322A1062F",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "6D7B377B-5B05-4344-857E-E30CA1288132",
+      "localizations": [
+        {
+          "description": "On-device transcription in VoicePad",
+          "displayName": "VoicePad Transcription",
+          "locale": "en_US"
+        }
+      ],
+      "name": "VoicePad Transcription",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "20.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "9CAFB70E-10BE-4A47-99C5-237846F1029E",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Continue transcribing recordings, live captions, and dictation after your free preview.",
+              "displayName": "VoicePad Annual Transcription",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "ai.wavenote.app.annual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "VoicePad Annual Transcription",
+          "subscriptionGroupID": "6D7B377B-5B05-4344-857E-E30CA1288132",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
